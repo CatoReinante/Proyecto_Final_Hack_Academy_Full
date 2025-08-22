@@ -1,0 +1,79 @@
+.about-us-container {
+  font-family: "Serif", sans-serif;
+  color: #333;
+  line-height: 1.6;
+}
+
+.values-section {
+  /* background-image:; */
+  background-position: center;
+  height: 20vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+  position: relative;
+}
+.card-profile {
+  min-height: 480px !important;
+  min-width: 250px !important;
+  max-width: 250px !important;
+}
+
+.card-profile img {
+  min-width: 250px !important;
+  max-width: 250px !important;
+  height: 250px !important;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto;
+}
+
+.values-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.values-text {
+  position: relative;
+  z-index: 1;
+}
+
+.values-text h1 {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.values-text p {
+  font-size: 1.25rem;
+  letter-spacing: 1px;
+}
+
+.text-block {
+  margin-bottom: 3rem;
+}
+
+@media (max-width: 768px) {
+  .text-block {
+    margin-bottom: 2rem;
+  }
+
+  .cardSize {
+    max-height: 180px;
+  }
+
+  .card .card-body {
+    padding: 1rem;
+  }
+
+  h1 {
+    font-size: 1.8rem !important;
+  }
+
+  .values-text p {
+    font-size: 1rem;
+  }
+}
