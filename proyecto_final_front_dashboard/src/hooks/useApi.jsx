@@ -1,0 +1,280 @@
+import axios from "axios";
+import { useDispatch, useSelector } from "react-redux";
+import { login, logout } from "../redux/userSlice";
+import { useMemo } from "react";
+import { toast } from "react-toastify";
+import { setUsers } from "../redux/userListSlice";
+import {
+  addProduct,
+  deleteProduct,
+  editProduct,
+  productsRequested,
+  productsRequestFailed,
+} from "../redux/productsSlice";
+import {
+  addCategory,
+  categoriesRequested,
+  categoriesRequestFailed,
+  deleteCategory,
+  updateCategory,
+} from "../redux/categoriesSlice";
+import {
+  ordersRequested,
+  ordersRequestFailed,
+  updateOrder,
+} from "../redux/ordersSlice";
+
+export const useApi = () => {
+  const dispatch = useDispatch();
+  const token = useSelector((state) => state.user.token);
+
+  const api = useMemo(() => {
+    const instance = axios.create({
+      baseURL: import.meta.env.VITE_API_URL,
+    });
+
+    instance.interceptors.request.use((config) => {
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    });
+
+    instance.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401) {
+          dispatch(logout());
+          toast.info("You've been logged out");
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return instance;
+  }, [dispatch]);
+
+  const loginUser = async (data) => {
+    try {
+      const {
+        data: { user, token },
+      } = await api.post("/tokens/login", data, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      dispatch(login({ user, token }));
+
+      return { token, user };
+    } catch (error) {
+      console.error("Error:", error);
+      toast.error("Login failed. Please check your credentials.");
+    }
+  };
+  const registerUser = async (data) => {
+    try {
+      await api.post("/users", data, {});
+    } catch (error) {
+      console.error("Error:", error);
+      throw error;
+    }
+  };
+  const getProducts = async (params) => {
+    dispatch(productsRequested());
+    try {
+      const response = await api.get("/products", { params });
+      return response.data;
+    } catch (error) {
+      dispatch(productsRequestFailed(error.message));
+      console.error("Error:", error);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const response = await api.get("/users");
+      dispatch(setUsers(response.data));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+      throw error;
+    }
+  };
+  const destroyUser = async (userId) => {
+    try {
+      await api.delete(`/users/${userId}`);
+      toast.success("User deleted successfully");
+      await fetchUsers();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      throw error;
+    }
+  };
+  const updateUserRoles = async (userId, newRole) => {
+    try {
+      await api.patch(`/users/${userId}`, { role: newRole });
+      toast.success("User role updated successfully");
+      await fetchUsers();
+    } catch (error) {
+      toast.error("Error updating user roles");
+      console.error("Error updating user roles:", error);
+      throw error;
+    }
+  };
+
+  const patchProduct = async (product) => {
+    try {
+      const formData = new FormData();
+      for (const key in product) {
+        formData.append(key, product[key]);
+      }
+
+      const response = await api.patch(`/products/${product.id}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      dispatch(editProduct({ ...response.data, category: product.category }));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const postProduct = async (product) => {
+    try {
+      const formData = new FormData();
+      for (const key in product) {
+        formData.append(key, product[key]);
+      }
+
+      const response = await api.post(`/products`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      dispatch(addProduct({ ...response.data, category: product.category }));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const destroyProduct = async (id) => {
+    try {
+      dispatch(deleteProduct(id));
+      const response = await api.delete(`/products/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const getCategories = async (params) => {
+    dispatch(categoriesRequested());
+    try {
+      const response = await api.get("/categories", { params });
+      return response.data;
+    } catch (error) {
+      dispatch(categoriesRequestFailed(error.message));
+      console.error("Error:", error);
+    }
+  };
+
+  const postCategory = async (category) => {
+    try {
+      const response = await api.post(`/categories`, category, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      dispatch(addCategory(response.data));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const patchCategory = async (category) => {
+    try {
+      const response = await api.patch(`/categories/${category.id}`, category, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      dispatch(updateCategory(response.data));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const destroyCategory = async (id) => {
+    try {
+      const response = await api.delete(`/categories/${id}`);
+      dispatch(deleteCategory(id));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  };
+
+  const getOrders = async (params) => {
+    dispatch(ordersRequested());
+    try {
+      const response = await api.get("/orders", { params });
+      return response.data;
+    } catch (error) {
+      dispatch(ordersRequestFailed(error.message));
+      console.error("Error:", error);
+    }
+  };
+
+  const patchOrder = async (order) => {
+    try {
+      const response = await api.patch(`/orders/${order.id}`, order);
+      dispatch(updateOrder(response.data));
+      return response.data;
+    } catch (error) {
+      console.error("Error:", error);
+      throw error;
+    }
+  };
+
+  const resetDatabase = async () => {
+    try {
+      const response = await api.post(
+        "/admin/reset-db",
+        {},
+        {
+          headers: {
+            "x-reset-key": import.meta.env.VITE_RESET_DB_KEY,
+          },
+        }
+      );
+      return response;
+    } catch (error) {
+      console.error("Error:", error);
+      throw error;
+    }
+  };
+
+  return {
+    loginUser,
+    getProducts,
+    postProduct,
+    patchProduct,
+    destroyProduct,
+    registerUser,
+    fetchUsers,
+    destroyUser,
+    updateUserRoles,
+    getCategories,
+    postCategory,
+    patchCategory,
+    destroyCategory,
+    getOrders,
+    patchOrder,
+    resetDatabase,
+  };
+};
